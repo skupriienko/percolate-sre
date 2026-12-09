@@ -1,0 +1,16 @@
+[package]
+name = "percolate-sre-worker"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Pure Safe Rust SplitMix64 Monte-Carlo percolation worker for percolate-sre"
+
+[lib]
+name = "percolate_sre_worker"
+path = "src/lib.rs"
+
+[[bin]]
+name = "percolate-sre-worker"
+path = "src/main.rs"
+
+[dependencies]

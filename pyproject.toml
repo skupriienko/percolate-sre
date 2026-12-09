@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "percolate-sre"
+version = "1.0.0"
+description = "Deterministic percolation cascade simulator, Patient-Zero root-cause ranker, Weber-Fechner alert adapter, and Le Chatelier load-shedder — zero-dependency Python + Pure Safe Rust."
+readme = "README.md"
+authors = [
+    { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
+]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "LICENSE-COMMERCIAL.md"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: System :: Monitoring",
+    "Topic :: System :: Systems Administration",
+]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0.0",
+    "hypothesis>=6.100.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "hypothesis>=6.100.0",
+    "ruff>=0.4.0",
+    "mypy>=1.9.0",
+    "bandit>=1.7.8",
+    "mutmut>=2.4.4",
+]
+
+[project.scripts]
+percolate-sre = "percolate_sre.cli:main"
+percolate-sre-mcp = "percolate_sre.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/skupriienko/percolate-sre"
+Repository = "https://github.com/skupriienko/percolate-sre.git"
+Issues = "https://github.com/skupriienko/percolate-sre/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+percolate_sre = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-W error"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.mutmut]
+paths_to_mutate = ["src/percolate_sre/"]
+tests_dir = ["tests/"]
