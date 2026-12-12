@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=75.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "percolate-sre"
-version = "1.0.0"
+version = "1.0.1"
 description = "Deterministic percolation cascade simulator, Patient-Zero root-cause ranker, Weber-Fechner alert adapter, and Le Chatelier load-shedder — zero-dependency Python + Pure Safe Rust."
 readme = "README.md"
 authors = [
@@ -37,8 +37,8 @@ test = [
 dev = [
     "pytest>=8.0.0",
     "hypothesis>=6.100.0",
-    "ruff>=0.4.0",
-    "mypy>=1.9.0",
+    "ruff>=0.11.0",
+    "mypy>=1.14.0",
     "bandit>=1.7.8",
     "mutmut>=2.4.4",
 ]

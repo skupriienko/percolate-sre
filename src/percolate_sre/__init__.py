@@ -16,7 +16,7 @@ from .models import (
 from .percolator import simulate_percolation
 from .report import build_sre_report
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 __all__ = [
     "AdaptationResult",

@@ -14,7 +14,7 @@ from .report import build_sre_report
 
 MAX_MCP_CHARS = 8000
 SERVER_NAME = "percolate-sre"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.0.1"
 
 TOOLS: list[dict[str, Any]] = [
     {
