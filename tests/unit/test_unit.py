@@ -1,4 +1,5 @@
 """Tier 1: Unit tests for all percolate-sre engines, CLI, and MCP server."""
+
 from __future__ import annotations
 
 import json
@@ -95,7 +96,9 @@ def test_load_shedding_le_chatelier_and_leidenfrost() -> None:
     assert not normal.leidenfrost_active
     assert normal.retry_budget_multiplier == 1.0
 
-    storm = compute_load_shedding(1800.0, 1000.0, 90.0, baseline_latency_ms=20.0, leidenfrost_ratio=3.0)
+    storm = compute_load_shedding(
+        1800.0, 1000.0, 90.0, baseline_latency_ms=20.0, leidenfrost_ratio=3.0
+    )
     assert storm.leidenfrost_active
     assert storm.retry_budget_multiplier == 0.0
     assert 0.0 < storm.overall_shed_fraction <= 0.95
@@ -121,7 +124,9 @@ def test_build_sre_report_and_cli(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "survival_ratio" in captured
     assert "leidenfrost_active" in captured
 
-    rep = build_sre_report(["a", "b"], [("a", "b")], observed_symptoms=["b"], alert_series=[1.0, 5.0])
+    rep = build_sre_report(
+        ["a", "b"], [("a", "b")], observed_symptoms=["b"], alert_series=[1.0, 5.0]
+    )
     assert "percolation" in rep and "load_shedding" in rep
 
 
@@ -135,11 +140,20 @@ def test_mcp_rpc_all_six_tools() -> None:
 
     calls = [
         ("percolate_simulate", {"nodes": ["a", "b"], "edges": [["a", "b"]], "trials": 20}),
-        ("percolate_patient_zero", {"nodes": ["a", "b"], "edges": [["a", "b"]], "observed_symptoms": ["b"]}),
-        ("percolate_occam_solve", {"nodes": ["a", "b"], "edges": [["a", "b"]], "observed_symptoms": ["b"]}),
+        (
+            "percolate_patient_zero",
+            {"nodes": ["a", "b"], "edges": [["a", "b"]], "observed_symptoms": ["b"]},
+        ),
+        (
+            "percolate_occam_solve",
+            {"nodes": ["a", "b"], "edges": [["a", "b"]], "observed_symptoms": ["b"]},
+        ),
         ("percolate_adapt_alerts", {"series": [1.0, 1.05, 10.0, 1.1]}),
         ("percolate_shed_load", {"current_load": 1400, "capacity": 1000, "latency_ms": 75}),
-        ("percolate_report", {"nodes": ["a", "b"], "edges": [["a", "b"]], "observed_symptoms": ["b"]}),
+        (
+            "percolate_report",
+            {"nodes": ["a", "b"], "edges": [["a", "b"]], "observed_symptoms": ["b"]},
+        ),
     ]
     for idx, (tool_name, tool_args) in enumerate(calls, start=10):
         resp = handle_rpc_request(

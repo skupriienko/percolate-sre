@@ -1,4 +1,5 @@
 """Stdio JSON-RPC 2.0 MCP server for percolate-sre (6 tools, MAX_MCP_CHARS=8000)."""
+
 from __future__ import annotations
 
 import json

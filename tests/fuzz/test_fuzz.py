@@ -1,4 +1,5 @@
 """Tier 4: Deterministic fuzz tests for malformed inputs and RPC error paths."""
+
 from __future__ import annotations
 
 from percolate_sre import (

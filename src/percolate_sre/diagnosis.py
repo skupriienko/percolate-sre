@@ -1,4 +1,5 @@
 """#110 Patient Zero (Reverse SIR causal DAG) and #60 Occam's Razor minimum-hitting-set solver."""
+
 from __future__ import annotations
 
 import math
@@ -65,11 +66,7 @@ def rank_patient_zero(
             if dst in in_degree and dst != src:
                 in_degree[dst] += 1
 
-    min_ts = (
-        min(float(timestamps[n]) for n in ordered if n in timestamps)
-        if timestamps
-        else 0.0
-    )
+    min_ts = min(float(timestamps[n]) for n in ordered if n in timestamps) if timestamps else 0.0
 
     candidates: list[PatientZeroCandidate] = []
     for node in ordered:

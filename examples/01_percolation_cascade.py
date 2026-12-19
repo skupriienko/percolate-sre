@@ -1,4 +1,5 @@
 """Example 1: Deterministic SplitMix64 bond/site percolation cascade simulation."""
+
 from __future__ import annotations
 
 import json

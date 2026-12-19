@@ -1,4 +1,5 @@
 """percolate-sre: Percolation cascade simulator, Patient Zero ranker, alert adapter, and load shedder."""
+
 from __future__ import annotations
 
 from .adapter import adapt_alerts

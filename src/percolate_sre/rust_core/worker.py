@@ -1,4 +1,5 @@
 """Leak-free hex-framed single-line stdio client for ``percolate-sre-worker --worker``."""
+
 from __future__ import annotations
 
 import atexit
@@ -139,9 +140,7 @@ class _RustWorkerClient:
         if is_rust_disabled():
             return None
         mode_str = "site" if site_mode else "bond"
-        edges_str = ",".join(
-            f"{u}:{v}:{_f64_to_hex_bits(w)}" for u, v, w in edges
-        )
+        edges_str = ",".join(f"{u}:{v}:{_f64_to_hex_bits(w)}" for u, v, w in edges)
         frame = (
             f"simulate\t{mode_str}\t{n_nodes}\t{_f64_to_hex_bits(p_fail)}"
             f"\t{seed & 0xFFFFFFFFFFFFFFFF}\t{trials}\t{edges_str}"

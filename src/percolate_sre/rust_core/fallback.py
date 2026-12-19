@@ -1,4 +1,5 @@
 """1:1 Pure Python fallback for the SplitMix64 Monte-Carlo percolation simulator."""
+
 from __future__ import annotations
 
 _MASK64 = 0xFFFFFFFFFFFFFFFF
@@ -86,7 +87,13 @@ def _run_monte_carlo(
                     uf.alive[i] = False
                     uf.size[i] = 0
             for u, v, w in edges:
-                if 0 <= u < n_nodes and 0 <= v < n_nodes and uf.alive[u] and uf.alive[v] and w > 0.0:
+                if (
+                    0 <= u < n_nodes
+                    and 0 <= v < n_nodes
+                    and uf.alive[u]
+                    and uf.alive[v]
+                    and w > 0.0
+                ):
                     uf.union(u, v)
         else:
             for u, v, w in edges:
@@ -132,9 +139,7 @@ def simulate_percolation_py(
     p_c = 1.0
     for k in range(1, 20):
         p_grid = float(k) * 0.05
-        sr, _, _ = _run_monte_carlo(
-            n_nodes, edges, p_grid, site_mode, sweep_seed, sweep_trials
-        )
+        sr, _, _ = _run_monte_carlo(n_nodes, edges, p_grid, site_mode, sweep_seed, sweep_trials)
         if sr < 0.5:
             p_c = p_grid
             break

@@ -1,4 +1,5 @@
 """#46 Weber-Fechner neural-adaptation chatter suppressor & #116 Pulsar spike detector."""
+
 from __future__ import annotations
 
 import math

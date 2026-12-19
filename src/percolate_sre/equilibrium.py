@@ -1,4 +1,5 @@
 """#59 Le Chatelier equilibrium backpressure & #123 Leidenfrost retry-storm protection."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -63,7 +64,9 @@ def compute_load_shedding(
     for tier_name in ordered_keys:
         tier_load = load * shares[tier_name]
         if tier_load <= 0.0:
-            tier_results[tier_name] = SheddingTier(tier=tier_name, shed_fraction=0.0, admitted_rps=0.0)
+            tier_results[tier_name] = SheddingTier(
+                tier=tier_name, shed_fraction=0.0, admitted_rps=0.0
+            )
             continue
         shed_here = min(tier_load, remaining_shed)
         remaining_shed -= shed_here

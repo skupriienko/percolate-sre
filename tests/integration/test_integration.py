@@ -1,4 +1,5 @@
 """Tier 2: Integration tests for Rust vs Python 1:1 bit-identical parity and stdio MCP."""
+
 from __future__ import annotations
 
 import json

@@ -1,4 +1,5 @@
 """Example 2: Reverse SIR Patient Zero ranking and Occam's Razor fault solver."""
+
 from __future__ import annotations
 
 import json
@@ -17,7 +18,14 @@ def main() -> None:
         ("checkout", "edge-gw", 1.0),
     ]
     symptoms = ["orders", "checkout", "edge-gw"]
-    timestamps = {"db-primary": 10.0, "auth": 12.0, "billing": 13.0, "orders": 15.0, "checkout": 16.0, "edge-gw": 18.0}
+    timestamps = {
+        "db-primary": 10.0,
+        "auth": 12.0,
+        "billing": 13.0,
+        "orders": 15.0,
+        "checkout": 16.0,
+        "edge-gw": 18.0,
+    }
 
     ranked = rank_patient_zero(nodes, edges, symptoms, timestamps=timestamps)
     occam = solve_occam_faults(nodes, edges, symptoms)

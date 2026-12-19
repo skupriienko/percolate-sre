@@ -1,4 +1,5 @@
 """Unified SRE reliability report combining all 7 BWI engines."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

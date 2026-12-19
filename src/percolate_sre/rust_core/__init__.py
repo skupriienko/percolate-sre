@@ -1,4 +1,5 @@
 """Pure Safe Rust worker bridge with 1:1 Python SplitMix64 fallback."""
+
 from __future__ import annotations
 
 from .fallback import SplitMix64, simulate_percolation_py

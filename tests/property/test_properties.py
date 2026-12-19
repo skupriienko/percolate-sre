@@ -1,4 +1,5 @@
 """Tier 3: Hypothesis property-based tests."""
+
 from __future__ import annotations
 
 from hypothesis import given, settings

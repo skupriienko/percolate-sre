@@ -1,4 +1,5 @@
 """CLI entrypoint for percolate-sre (percolate, diagnose, adapt, shed, mcp)."""
+
 from __future__ import annotations
 
 import argparse
@@ -33,20 +34,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_perc = sub.add_parser("percolate", help="Simulate SplitMix64 bond/site percolation on a service DAG.")
+    p_perc = sub.add_parser(
+        "percolate", help="Simulate SplitMix64 bond/site percolation on a service DAG."
+    )
     p_perc.add_argument("--graph", required=True, help="Path to graph JSON {nodes, edges}.")
     p_perc.add_argument("--p-fail", type=float, default=0.2, help="Failure probability in [0, 1].")
     p_perc.add_argument("--mode", choices=["bond", "site"], default="bond")
     p_perc.add_argument("--seed", type=int, default=42)
     p_perc.add_argument("--trials", type=int, default=200)
 
-    p_diag = sub.add_parser("diagnose", help="Rank Patient Zero candidates and solve Occam fault sets.")
+    p_diag = sub.add_parser(
+        "diagnose", help="Rank Patient Zero candidates and solve Occam fault sets."
+    )
     p_diag.add_argument("--graph", required=True, help="Path to graph JSON {nodes, edges}.")
-    p_diag.add_argument("--symptoms", required=True, help="Comma-separated symptomatic service names.")
+    p_diag.add_argument(
+        "--symptoms", required=True, help="Comma-separated symptomatic service names."
+    )
     p_diag.add_argument("--max-faults", type=int, default=4)
 
-    p_adapt = sub.add_parser("adapt", help="Suppress log chatter and detect Pulsar derivative spikes.")
-    p_adapt.add_argument("--series", required=True, help="Comma-separated numeric metric/alert values.")
+    p_adapt = sub.add_parser(
+        "adapt", help="Suppress log chatter and detect Pulsar derivative spikes."
+    )
+    p_adapt.add_argument(
+        "--series", required=True, help="Comma-separated numeric metric/alert values."
+    )
     p_adapt.add_argument("--baseline", type=float, default=1.0)
     p_adapt.add_argument("--k-weber", type=float, default=0.15)
     p_adapt.add_argument("--jnd-threshold", type=float, default=0.05)
@@ -55,7 +66,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_shed = sub.add_parser("shed", help="Compute Le Chatelier & Leidenfrost load-shedding quotas.")
     p_shed.add_argument("--load", type=float, required=True, help="Current request load (RPS).")
     p_shed.add_argument("--capacity", type=float, required=True, help="Service capacity (RPS).")
-    p_shed.add_argument("--latency-ms", type=float, required=True, help="Observed p99 latency (ms).")
+    p_shed.add_argument(
+        "--latency-ms", type=float, required=True, help="Observed p99 latency (ms)."
+    )
     p_shed.add_argument("--baseline-latency-ms", type=float, default=20.0)
     p_shed.add_argument("--leidenfrost-ratio", type=float, default=3.0)
 

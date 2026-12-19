@@ -1,4 +1,5 @@
 """#41 Percolator: Deterministic SplitMix64 bond/site percolation on service DAGs."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence
