@@ -1,8 +1,8 @@
 # `percolate-sre` Specification (`v1.0.0`)
 
-## 1. Overview & BWI Composition
+## 1. Overview & Module Composition
 
-`percolate-sre` is a zero-dependency Python + Pure Safe Rust (`#![forbid(unsafe_code)]`) SRE reliability engine composing 7 BWI primitives:
+`percolate-sre` is a zero-dependency Python + Pure Safe Rust (`#![forbid(unsafe_code)]`) SRE reliability engine composing 7 core primitives:
 
 | ID | Primitive | Role in `percolate-sre` |
 | :--- | :--- | :--- |

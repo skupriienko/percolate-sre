@@ -97,7 +97,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "percolate_report",
-        "description": "Run all 7 BWI reliability engines and return a unified SRE diagnostic report.",
+        "description": "Run all 7 reliability engines and return a unified SRE diagnostic report.",
         "inputSchema": {
             "type": "object",
             "properties": {

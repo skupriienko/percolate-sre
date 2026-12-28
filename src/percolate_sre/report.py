@@ -1,4 +1,4 @@
-"""Unified SRE reliability report combining all 7 BWI engines."""
+"""Unified SRE reliability report combining all 7 core engines."""
 
 from __future__ import annotations
 
