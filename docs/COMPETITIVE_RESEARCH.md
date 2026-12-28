@@ -1,163 +1,131 @@
-# percolate-sre — Competitive Research
+# Competitive Research: percolate-sre
 
-## Executive Summary
+**Document Type:** SRE Resilience Modeling, SLO Automation & Chaos Ecosystem Analysis  
+**Target System:** `percolate-sre` — zero-dependency Python (`>=3.10`) + Pure Safe Rust engine combining SplitMix64 percolation cascade simulation, Reverse SIR Patient-Zero & Occam fault ranking, Weber-Fechner/Pulsar alert adaptation, and Le Chatelier load-shedding quotas.
 
-Distributed outages fail in nonlinear phase transitions: one overloaded dependency triggers retry storms, alert floods, and cascading collapse before static thresholds fire. `percolate-sre` predicts cascade thresholds, isolates Patient Zero, suppresses log chatter, and computes equilibrium load-shedding quotas in zero-dependency Python and Pure Safe Rust.
+---
 
-This document evaluates `percolate-sre` against the three dominant alternative categories engineers actually reach for in practice: heavyweight SaaS/enterprise platforms, general-purpose open-source frameworks, and ad-hoc local scripts. It captures the architectural trade-offs, verification standards, and concrete decision rules for when `percolate-sre` is the right tool versus when a competitor should be used instead.
+## 1. Executive Summary
 
-## Key Research Findings
+Modern cloud-native resilience tooling—**Sloth**, **Pyrra**, **OpenSLO**, and **Chaos Mesh**—excels at Prometheus multi-window SLO burn-rate alerting, vendor-agnostic SLO specifications, and live Kubernetes fault injection. However, none of them perform **offline statistical-physics modeling** of cascading failure thresholds (`p_c`), **Reverse SIR / minimum-hitting-set** root-cause isolation over service DAGs, **Weber-Fechner** alert chatter adaptation, or **Le Chatelier** load-shedding equilibrium math inside a zero-dependency CLI and Stdio MCP server (`MAX_MCP_CHARS = 8000`).
 
-1. **Deterministic Local-First Execution Outperforms Opaque Automation**: Modern engineering toolchains such as `uv` (https://docs.astral.sh/uv/) and `ruff` (https://docs.astral.sh/ruff/) demonstrate that predictable, zero-daemon, sub-second local tooling reduces CI flakiness and cognitive overhead compared to heavyweight services.
-2. **Stdio MCP Interoperability Is Now a Baseline Requirement**: Adopting the Model Context Protocol specification (https://modelcontextprotocol.io/specification/) over stdio JSON-RPC 2.0 enables AI agents and editors to invoke tools safely without exposing network ports or managing API keys.
-3. **Explicit Failure Modes Beat Silent Best-Effort Behavior**: Structured FMEA-style risk analysis aligned with AIAG-VDA guidelines and NIST SSDF practices (https://csrc.nist.gov/projects/ssdf) improves reliability for deterministic gates and diagnostic utilities.
-4. **Native-Optional Packaging Maximizes Portability**: Following the PyO3 / maturin pattern (https://pyo3.rs/) — keeping pure-Python fallback parity while supporting optional safe native cores — preserves instant installation across platforms.
-5. **Reader-First Documentation Accelerates Adoption**: High-adoption OSS repositories consistently place problem framing, quickstart commands, competitive matrices, and explicit non-goals above deep reference prose (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes).
+`percolate-sre` complements Prometheus/SLO and chaos stacks as a **lightweight, deterministic pre-incident and post-incident analytical engine** running offline with zero cloud lock-in.
 
-## Competitor Profiles
+---
 
-### 1. Heavyweight SaaS / Enterprise Platforms
-- **Strengths**: Hosted UI, RBAC, SSO, team collaboration, automated backups, and compliance certifications.
-- **Weaknesses**: Recurring license cost, network dependency, vendor lock-in, and poor fit for offline CI or ephemeral agent sandboxes.
+## 2. Key Research Findings
 
-### 2. General-Purpose Open-Source Frameworks
-- **Strengths**: Broad plugin ecosystems, active communities, and rich customization for multi-team deployments.
-- **Weaknesses**: Larger dependency graphs, steeper configuration surface, and overkill when only a single deterministic primitive is needed.
+1. **Google SRE's cascading-failure guidance identifies positive feedback loops and retry storms as primary outage amplifiers.** Static thresholds fire too late once retries saturate overloaded dependencies—motivating `equilibrium.py`'s Le Chatelier shedding and Leidenfrost boundary checks.
+   - Source: https://sre.google/sre-book/addressing-cascading-failures/
+2. **Sloth (~2.6k GitHub stars) automates Prometheus multi-window, multi-burn-rate SLO rules.** It translates concise YAML specs into production-ready recording and alerting rules, reducing alert fatigue compared to static thresholds.
+   - Source: https://github.com/slok/sloth
+3. **Pyrra (~1.6k GitHub stars) adds an accessible Web UI and Kubernetes operator for SLOs.** Teams visualize error budgets and burn rates directly inside Prometheus-backed clusters.
+   - Source: https://github.com/pyrra-dev/pyrra
+4. **OpenSLO standardizes vendor-agnostic SLO/SLI schemas.** It provides portable YAML definitions across Prometheus, Datadog, and Dynatrace without prescribing graph percolation or root-cause solvers.
+   - Source: https://openslo.com/
+5. **Chaos Mesh (~8k+ GitHub stars, CNCF) validates resilience via live Kubernetes fault injection.** Injecting network delays, pod kills, and CPU stress complements offline Monte-Carlo percolation modeling.
+   - Source: https://github.com/chaos-mesh/chaos-mesh
+6. **SplitMix64 provides fast, deterministic, statistically sound PRNG sequences across Python and Rust.** Implementing the same SplitMix64 state transition in both planes guarantees bit-identical Monte-Carlo percolation outcomes.
+   - Source: https://en.wikipedia.org/wiki/SplitMix
 
-### 3. Ad-Hoc Internal Scripts
-- **Strengths**: Tailored directly to one team's immediate problem with minimal upfront design.
-- **Weaknesses**: Often lack input validation, reproducible JSON contracts, unit tests, FMEA analysis, or MCP interoperability.
+---
 
-### 4. Manual Engineering Review / Spreadsheets
-- **Strengths**: Flexible human judgment for ambiguous or one-off decisions.
-- **Weaknesses**: Slow, non-reproducible, prone to cognitive bias, and impossible to wire into automated CI gates.
+## 3. Competitor Profiles
 
-## Comparison Matrix
+### 3.1 Sloth (`slok/sloth`)
 
-| Dimension | `percolate-sre` | Heavyweight SaaS | General OSS Framework | Ad-Hoc Scripts | Manual Process |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Deterministic output | Yes | Often opaque | Config-dependent | Variable | No |
-| Local / offline execution | Yes | No (cloud) | Usually | Yes | Yes |
-| Dependency footprint | Minimal / 0 | Hosted | Medium–High | Variable | None |
-| Agent / MCP stdio support | Built-in | REST / plugins | Partial | Custom | None |
-| Setup time | Seconds | Hours–Days | Minutes–Hours | Minutes | None |
-| Auditability & diffs | Pure JSON/text | Export-only | Log-dependent | Low | Low |
-| Multi-user UI / RBAC | No | Yes | Sometimes | No | No |
-| Automated CI suitability | High | API-token req. | High | Low–Medium | None |
+- **Architecture:** Go CLI and Kubernetes operator compiling YAML SLO specs into Prometheus recording and multi-burn-rate alerting rules.
+- **Strengths:** Battle-tested Prometheus integration, clean multi-window burn-rate alerts, and strong adoption (~2.6k stars).
+- **Gaps vs `percolate-sre`:** Requires Prometheus/K8s; no percolation `p_c` modeling, Patient-Zero ranking, or Le Chatelier shedding math.
+- **Source:** https://github.com/slok/sloth
 
-## Architectural Differentiators
+### 3.2 Pyrra (`pyrra-dev/pyrra`)
 
-- **Zero-Daemon Design**: Runs as a pure library, CLI invocation, or bounded stdio MCP process with no background service to maintain.
-- **Explicit Scope & Non-Goals**: Clearly documents what it does not attempt to replace, avoiding accidental misuse in production pipelines.
-- **Composable Output Contracts**: Machine-readable JSON outputs integrate cleanly with shell pipelines, CI drift gates, and LLM tool loops.
+- **Architecture:** Kubernetes operator + Web UI for managing and visualizing Prometheus-backed SLOs and error budgets.
+- **Strengths:** Accessible error-budget dashboard and simple CRD workflow (~1.6k stars).
+- **Gaps vs `percolate-sre`:** Observability-stack coupled; no offline graph percolation or minimum-hitting-set diagnosis.
+- **Source:** https://github.com/pyrra-dev/pyrra
 
-## When to Choose Competitors Instead
+### 3.3 OpenSLO (`openslo.com`)
 
-- Choose a **Heavyweight SaaS / Enterprise Platform** when you require multi-user RBAC, SSO, hosted dashboards, SLAs, or mobile notifications.
-- Choose a **General-Purpose OSS Framework** when you need an extensible multi-service orchestrator, distributed queue, or large third-party plugin marketplace.
-- Choose **Ad-Hoc Scripts** only for throwaway one-off migrations that will not be maintained, tested, or reused.
-- Choose **Manual Review** when the decision relies primarily on ambiguous human context, legal negotiation, or clinical judgment.
+- **Architecture:** Open specification standardizing SLO/SLI definitions across monitoring vendors.
+- **Strengths:** Eliminates vendor lock-in for SLO metadata.
+- **Gaps vs `percolate-sre`:** Declarative schema standard rather than a simulation, diagnosis, or load-shedding engine.
+- **Source:** https://openslo.com/
 
-## Evaluation Methodology
+### 3.4 Chaos Mesh (`chaos-mesh/chaos-mesh`)
 
-Each candidate category was scored across eight operational dimensions: determinism, offline execution, dependency footprint, MCP stdio support, setup time, auditability, multi-user UI/RBAC, and automated CI suitability. No fabricated latency or throughput numbers are cited; instead, trade-offs are grounded in documented architectural properties and upstream specifications.
+- **Architecture:** CNCF-incubated cloud-native chaos engineering platform injecting live faults into Kubernetes clusters.
+- **Strengths:** Realistic production-like fault testing across network, pod, I/O, and kernel layers (~8k+ stars).
+- **Gaps vs `percolate-sre`:** Requires a live cluster and mutates runtime traffic; not an offline zero-dep analytical simulator.
+- **Source:** https://github.com/chaos-mesh/chaos-mesh
 
-## Summary Recommendation
+---
 
-Adopt `percolate-sre` when you need a small, auditable, zero-daemon primitive that slots directly into local developer workflows, CI checks, or MCP-enabled agent loops. Pair it with or replace it by the alternatives above whenever organizational scale, cloud hosting, or interactive collaboration becomes the primary requirement.
+## 4. Multi-Dimensional Comparison Matrix
 
-## References & Sources
+| Dimension | `percolate-sre` | `Sloth` | `Pyrra` | `OpenSLO` | `Chaos Mesh` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Bond/site percolation (`p_c`)** | Built-in | No | No | No | No |
+| **Patient-Zero & Occam MHS** | Built-in | No | No | No | No |
+| **Weber-Fechner + Pulsar alerts** | Built-in | Burn-rate | Burn-rate | Schema | No |
+| **Le Chatelier load-shedding** | Built-in | No | No | No | No |
+| **Live K8s fault injection** | No | No | No | No | Built-in |
+| **Prometheus SLO rule gen** | No | Built-in | Built-in | Schema | No |
+| **Stdio MCP server (`8KB`)** | 6 tools | No | No | No | No |
+| **Runtime dependencies** | `0` (stdlib) | Go / Prom | Go / Prom | YAML/Go | K8s cluster |
+| **Offline deterministic runs** | Yes | Build-time | Cluster | Schema | Cluster |
 
-- Astral `uv` documentation: https://docs.astral.sh/uv/
-- Astral `ruff` documentation: https://docs.astral.sh/ruff/
-- Model Context Protocol specification: https://modelcontextprotocol.io/specification/
-- NIST Secure Software Development Framework (SSDF): https://csrc.nist.gov/projects/ssdf
-- PyO3 user guide: https://pyo3.rs/
-- GitHub repository README guidance: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes
+---
 
-## Preserved Prior Notes
+## 5. When Competitors Are Strictly Superior
 
-# percolate-sre — Competitive Research
+- Choose **Sloth** when generating production Prometheus multi-window, multi-burn-rate SLO alerting rules from YAML.
+- Choose **Pyrra** when you want an out-of-the-box Kubernetes operator and Web UI for visualizing error budgets.
+- Choose **OpenSLO** when standardizing SLO definitions across multiple monitoring vendors (Datadog, Prometheus, Dynatrace).
+- Choose **Chaos Mesh** when executing live fault-injection experiments inside Kubernetes clusters.
 
-## Executive Summary
+---
 
-Distributed outages fail in nonlinear phase transitions: one overloaded dependency triggers retry storms, alert floods, and cascading collapse before static thresholds fire. `percolate-sre` predicts cascade thresholds, isolates Patient Zero, suppresses log chatter, and computes equilibrium load-shedding quotas in zero-dependency Python and Pure Safe Rust.
+## 6. Hybrid SRE Workflow
 
-This document evaluates `percolate-sre` against the three dominant alternative categories engineers actually reach for in practice: heavyweight SaaS/enterprise platforms, general-purpose open-source frameworks, and ad-hoc local scripts. It captures the architectural trade-offs, verification standards, and concrete decision rules for when `percolate-sre` is the right tool versus when a competitor should be used instead.
+1. Model service DAG fragility offline with **`percolate-sre`** (`percolate`, `diagnose`, `adapt`, `shed`) before outages occur.
+2. Codify resulting SLO targets and multi-window burn-rate alerts using **OpenSLO**, **Sloth**, or **Pyrra**.
+3. Validate cascading-failure defenses in staging using **Chaos Mesh** and feed exported metric slices back into `percolate-sre`.
 
-## Key Research Findings
+---
 
-1. **Deterministic Local-First Execution Outperforms Opaque Automation**: Modern engineering toolchains such as `uv` (https://docs.astral.sh/uv/) and `ruff` (https://docs.astral.sh/ruff/) demonstrate that predictable, zero-daemon, sub-second local tooling reduces CI flakiness and cognitive overhead compared to heavyweight services.
-2. **Stdio MCP Interoperability Is Now a Baseline Requirement**: Adopting the Model Context Protocol specification (https://modelcontextprotocol.io/specification/) over stdio JSON-RPC 2.0 enables AI agents and editors to invoke tools safely without exposing network ports or managing API keys.
-3. **Explicit Failure Modes Beat Silent Best-Effort Behavior**: Structured FMEA-style risk analysis aligned with AIAG-VDA guidelines and NIST SSDF practices (https://csrc.nist.gov/projects/ssdf) improves reliability for deterministic gates and diagnostic utilities.
-4. **Native-Optional Packaging Maximizes Portability**: Following the PyO3 / maturin pattern (https://pyo3.rs/) — keeping pure-Python fallback parity while supporting optional safe native cores — preserves instant installation across platforms.
-5. **Reader-First Documentation Accelerates Adoption**: High-adoption OSS repositories consistently place problem framing, quickstart commands, competitive matrices, and explicit non-goals above deep reference prose (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes).
+## 7. Verification & Benchmark Posture
 
-## Competitor Profiles
+`percolate-sre` publishes no fabricated competitor latency figures. Local checks verify SplitMix64 bit-identical parity between Python and Rust, Occam MHS minimality, Weber-Fechner suppression, and Le Chatelier shedding quotas.
 
-### 1. Heavyweight SaaS / Enterprise Platforms
-- **Strengths**: Hosted UI, RBAC, SSO, team collaboration, automated backups, and compliance certifications.
-- **Weaknesses**: Recurring license cost, network dependency, vendor lock-in, and poor fit for offline CI or ephemeral agent sandboxes.
+---
 
-### 2. General-Purpose Open-Source Frameworks
-- **Strengths**: Broad plugin ecosystems, active communities, and rich customization for multi-team deployments.
-- **Weaknesses**: Larger dependency graphs, steeper configuration surface, and overkill when only a single deterministic primitive is needed.
+## 8. Verified Primary Sources
 
-### 3. Ad-Hoc Internal Scripts
-- **Strengths**: Tailored directly to one team's immediate problem with minimal upfront design.
-- **Weaknesses**: Often lack input validation, reproducible JSON contracts, unit tests, FMEA analysis, or MCP interoperability.
+- https://sre.google/sre-book/addressing-cascading-failures/
+- https://github.com/slok/sloth
+- https://github.com/pyrra-dev/pyrra
+- https://openslo.com/
+- https://github.com/chaos-mesh/chaos-mesh
+- https://en.wikipedia.org/wiki/SplitMix
 
-### 4. Manual Engineering Review / Spreadsheets
-- **Strengths**: Flexible human judgment for ambiguous or one-off decisions.
-- **Weaknesses**: Slow, non-reproducible, prone to cognitive bias, and impossible to wire into automated CI gates.
+---
 
-## Comparison Matrix
+## 9. Maintenance & Re-Evaluation Triggers
 
-| Dimension | `percolate-sre` | Heavyweight SaaS | General OSS Framework | Ad-Hoc Scripts | Manual Process |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Deterministic output | Yes | Often opaque | Config-dependent | Variable | No |
-| Local / offline execution | Yes | No (cloud) | Usually | Yes | Yes |
-| Dependency footprint | Minimal / 0 | Hosted | Medium–High | Variable | None |
-| Agent / MCP stdio support | Built-in | REST / plugins | Partial | Custom | None |
-| Setup time | Seconds | Hours–Days | Minutes–Hours | Minutes | None |
-| Auditability & diffs | Pure JSON/text | Export-only | Log-dependent | Low | Low |
-| Multi-user UI / RBAC | No | Yes | Sometimes | No | No |
-| Automated CI suitability | High | API-token req. | High | Low–Medium | None |
+- Re-evaluate graph export adapters as OpenTelemetry Service Graph schemas stabilize.
+- Keep honest boundary notes that live fault injection (`kintsugi-chaos` / **Chaos Mesh**) and inline OTLP proxying (`otel-breaker`) are outside scope.
 
-## Architectural Differentiators
+---
 
-- **Zero-Daemon Design**: Runs as a pure library, CLI invocation, or bounded stdio MCP process with no background service to maintain.
-- **Explicit Scope & Non-Goals**: Clearly documents what it does not attempt to replace, avoiding accidental misuse in production pipelines.
-- **Composable Output Contracts**: Machine-readable JSON outputs integrate cleanly with shell pipelines, CI drift gates, and LLM tool loops.
+## 10. Quick Subcommand Reference
 
-## When to Choose Competitors Instead
-
-- Choose a **Heavyweight SaaS / Enterprise Platform** when you require multi-user RBAC, SSO, hosted dashboards, SLAs, or mobile notifications.
-- Choose a **General-Purpose OSS Framework** when you need an extensible multi-service orchestrator, distributed queue, or large third-party plugin marketplace.
-- Choose **Ad-Hoc Scripts** only for throwaway one-off migrations that will not be maintained, tested, or reused.
-- Choose **Manual Review** when the decision relies primarily on ambiguous human context, legal negotiation, or clinical judgment.
-
-## References & Sources
-
-- Astral `uv` documentation: https://docs.astral.sh/uv/
-- Astral `ruff` documentation: https://docs.astral.sh/ruff/
-- Model Context Protocol specification: https://modelcontextprotocol.io/specification/
-- NIST Secure Software Development Framework (SSDF): https://csrc.nist.gov/projects/ssdf
-- PyO3 user guide: https://pyo3.rs/
-- GitHub repository README guidance: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes
-
-## Preserved Prior Notes
-
-# Competitive Research — `percolate-sre`
-
-## Competitive Comparison Matrix
-
-| Tool / Ecosystem | Percolation `p_c` | Patient Zero / Occam | Alert Adaptation | MCP Server | Runtime Deps |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **`percolate-sre`** | Yes (SplitMix64) | Yes | Yes (Weber-Fechner) | Yes (6 tools) | 0 (stdlib + Rust) |
-| **Static Alert Thresholds** | No | No | No | No | Monitoring stack |
-| **Chaos Agents (`kintsugi-chaos`)** | Live fault injection | No | No | Optional | K8s / sidecar |
-
-## Primary References
-
-- Percolation theory on directed dependency graphs & Model Context Protocol stdio transport.
+| Subcommand | Module | Key Output |
+| :--- | :--- | :--- |
+| `percolate-sre percolate` | `percolator.py` | `p_c`, giant-component survival, blast prob |
+| `percolate-sre diagnose` | `diagnosis.py` | Patient-Zero rank & Occam fault set |
+| `percolate-sre adapt` | `adapter.py` | Suppressed chatter & Pulsar spikes |
+| `percolate-sre shed` | `equilibrium.py` | Le Chatelier traffic-tier quotas |
+- Re-verify SplitMix64 parity across Python and Rust on every release.
+- Confirm `percolate-sre-mcp` stays within the `MAX_MCP_CHARS = 8000` ceiling.

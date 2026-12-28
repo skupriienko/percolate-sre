@@ -1,171 +1,110 @@
-# percolate-sre — Architecture
+# Architecture: percolate-sre
 
-## Overview
+This document specifies the internal architecture, SplitMix64 percolation simulator, Reverse SIR Patient-Zero & Occam fault ranker, Weber-Fechner/Pulsar alert adapter, Le Chatelier load-shedding controller, dual-plane Python/Rust parity contract, MCP server (`percolate-sre-mcp`), and AIAG-VDA FMEA for `percolate-sre` (`v1.0.1`).
 
-Distributed outages fail in nonlinear phase transitions: one overloaded dependency triggers retry storms, alert floods, and cascading collapse before static thresholds fire. `percolate-sre` predicts cascade thresholds, isolates Patient Zero, suppresses log chatter, and computes equilibrium load-shedding quotas in zero-dependency Python and Pure Safe Rust.
+---
 
-`percolate-sre` is structured as a deterministic, local-first package exposing a clean Python API, command-line interface, and optional stdio JSON-RPC 2.0 MCP server. All core transformations operate on explicit JSON/typed inputs without hidden network calls or implicit background daemons.
+## 1. Architectural Overview
 
-## High-Level Pipeline
+`percolate-sre` is a **zero-runtime-dependency Python (`>=3.10`) and Pure Safe Rust SRE modeling engine** (`dependencies = []` in `pyproject.toml`). It ingests dependency DAGs and metric slices exported from existing observability stacks to predict cascading failure thresholds (`p_c`), isolate root causes across noisy alert storms, suppress repetitive log chatter, and calculate equilibrium load-shedding quotas.
+
+---
+
+## 2. End-to-End Resilience Modeling Pipeline
 
 ```text
-+-------------------+     +---------------------+     +----------------------+
-| CLI / MCP / API   | --> | Input Validation &  | --> | Core Deterministic   |
-| (JSON / typed)    |     | Normalization Layer |     | Engine / Algorithms  |
-+-------------------+     +---------------------+     +----------------------+
-                                                                 |
-                                                                 v
-+-------------------+     +---------------------+     +----------------------+
-| Verified Receipt  | <-- | Structured Output   | <-- | Parity / Fallback    |
-| & Exit Status     |     | (JSON / Markdown)   |     | (Rust or Pure Py)    |
-+-------------------+     +---------------------+     +----------------------+
+  +----------------------------+     +----------------------------+
+  | Service DAG + Symptoms +   | --> | cli.py (percolate-sre) /   |
+  | Metric Series + Load       |     | mcp_server.py (6 tools)    |
+  +----------------------------+     +----------------------------+
+                                                  |
+          +-------------------+-------------------+-------------------+
+          v                   v                   v                   v
+  +---------------+   +---------------+   +---------------+   +---------------+
+  | percolator.py |   | diagnosis.py  |   | adapter.py    |   | equilibrium.py|
+  | SplitMix64    |   | Reverse SIR   |   | Weber-Fechner |   | Le Chatelier  |
+  | bond/site p_c |   | Patient-Zero  |   | + Pulsar      |   | load shed &   |
+  | Monte-Carlo   |   | & Occam MHS   |   | dx/dt spikes  |   | Leidenfrost   |
+  +-------+-------+   +-------+-------+   +-------+-------+   +-------+-------+
+          |                   |                   |                   |
+          +-------------------+-------------------+-------------------+
+                                                  |
+                                                  v
+                                     +----------------------------+
+                                     | report.py + models.py      |
+                                     | rust_core/ (Safe Rust +    |
+                                     | 1:1 Python Fallback Parity)|
+                                     +----------------------------+
 ```
 
-## Module Layout
+---
 
-| Layer | Responsibility | Key Invariant |
+## 3. Core Module Responsibilities (`src/percolate_sre/`)
+
+| Module | Key Symbols / Responsibility |
+| :--- | :--- |
+| `src/percolate_sre/percolator.py` | `simulate_percolation()` — SplitMix64 bond/site Monte-Carlo percolation computing critical threshold `p_c`, giant-component survival ratio, and cascade blast probability. |
+| `src/percolate_sre/diagnosis.py` | `rank_patient_zero()`, `solve_occam_faults()` — Reverse SIR root-cause ranking and Occam's Razor minimum-hitting-set fault solver over observed symptoms. |
+| `src/percolate_sre/adapter.py` | `adapt_alerts()` — Weber-Fechner neural adaptation suppressing below-JND alert chatter while Pulsar `dx/dt` / `d2x/dt2` detects sharp derivative spikes. |
+| `src/percolate_sre/equilibrium.py` | `compute_load_shedding()` — Le Chatelier backpressure quotas shedding `best_effort` traffic first, plus Leidenfrost retry-thrashing detection. |
+| `src/percolate_sre/report.py` & `models.py` | Typed domain dataclasses and deterministic composite report formatting (`percolate_report`). |
+| `src/percolate_sre/cli.py` | `percolate-sre` CLI entrypoint (`percolate`, `diagnose`, `adapt`, `shed`). |
+| `src/percolate_sre/mcp_server.py` | `percolate-sre-mcp` Stdio JSON-RPC 2.0 server (`MAX_MCP_CHARS = 8000`) exposing `percolate_simulate`, `percolate_patient_zero`, `percolate_occam_solve`, `percolate_adapt_alerts`, `percolate_shed_load`, and `percolate_report`. |
+| `src/percolate_sre/rust_core/` | Optional Pure Safe Rust (`#![forbid(unsafe_code)]`) worker bridge with bit-identical pure-Python fallback. |
+
+---
+
+## 4. Mathematical & Safety Invariants
+
+1. **Seeded Determinism (SplitMix64):** Identical graphs, modes (`bond`/`site`), `p_fail`, `trials`, and `seed` produce bit-identical percolation outcomes in both Rust and Python.
+2. **Minimum Hitting Set Parsimony:** `solve_occam_faults()` returns the smallest upstream fault set explaining all observed symptoms rather than listing every noisy downstream service.
+3. **Derivative Sensitivity:** `adapt_alerts()` suppresses steady baseline noise below the just-noticeable difference (JND) while preserving sudden `dx/dt` / `d2x/dt2` excursions.
+4. **Priority-Ordered Shedding:** `compute_load_shedding()` sheds `best_effort` load before impacting higher-priority tiers.
+5. **Bounded MCP Output:** `percolate-sre-mcp` enforces `MAX_MCP_CHARS = 8000` to prevent harness truncation.
+
+---
+
+## 5. AIAG-VDA Failure Mode & Effects Analysis (FMEA)
+
+| Failure Mode | Potential Effect | Root Cause | Severity | Mitigation | Verification |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Unmodeled cascade threshold | Sudden total blackout | Static alert thresholds | Critical | `simulate_percolation()` (`p_c`) | Seeded MC tests |
+| Alert-storm root-cause blindspot | Slow MTTR | 50+ downstream pages | High | `rank_patient_zero()` + Occam MHS | DAG fixture tests |
+| Repetitive log chatter | On-call fatigue | Below-JND oscillations | Medium | Weber-Fechner adaptation (`adapter.py`) | Series unit tests |
+| Retry-storm thrashing | Collapse under overload | Unbounded retries | Critical | Le Chatelier + Leidenfrost shedding | Load-shed tests |
+| Rust/Python PRNG drift | Divergent `p_c` estimates | Different RNG algorithm | High | Shared SplitMix64 across both planes | CI parity gate |
+| Missing Rust worker | Slower Monte-Carlo run | Release crate unbuilt | Low | Automatic Python fallback | Fallback test |
+
+---
+
+## 6. Exit Codes & Integration
+
+| Exit Code | Meaning | Action |
 | :--- | :--- | :--- |
-| Input / Models | Parse and validate caller payloads | Reject malformed schemas before execution |
-| Core Engine | Deterministic scoring, analysis, or transformation | Same input always yields identical output |
-| Parity / Native | Optional accelerated backend with pure-Python fallback | Identical semantics with or without native build |
-| CLI Adapter | Human- and script-friendly subcommands | Stable exit codes and machine-readable JSON |
-| MCP Server | Stdio JSON-RPC 2.0 tool exposure | Bounded line framing; no stdout log pollution |
-| Tests & Examples | Unit/contract tests and runnable quickstart | Verified locally via `pytest -q` |
+| `0` | Simulation, diagnosis, adaptation, or shedding calculation completed | Consume JSON receipt |
+| `1` | Invalid graph state or modeling error | Inspect error JSON |
+| `2` | Invalid CLI flag or unreadable input | Run `percolate-sre --help` |
 
-## Safety & Determinism Invariants
+---
 
-1. **No Hidden Side Effects**: Read/analysis commands do not mutate user files outside explicit output paths.
-2. **Bounded Resource Use**: Input sizes and stdio framing are validated before expensive processing.
-3. **Graceful Fallback**: Optional native extensions degrade cleanly to exact-parity pure Python.
-4. **Reproducible Outputs**: Outputs avoid volatile timestamps or random seeds unless explicitly requested.
-5. **Clear Scope Boundaries**: Non-goals and operational limits are documented under `When NOT to Use`.
+## 7. Related Documentation
 
-## AIAG-VDA FMEA (Failure Mode and Effects Analysis)
+- [README](../README.md) — overview, quickstart, CLI/SDK/MCP, and competitive matrix
+- [Specification](../spec.md) — formal contract
+- [Architecture & Rationale](ARCHITECTURE_AND_RATIONALE.md) — deep internals
+- [Usage & Examples](USAGE_AND_EXAMPLES.md) — recipes
+- [Competitive Research](COMPETITIVE_RESEARCH.md) — comparison vs Sloth, Pyrra, OpenSLO, and Chaos Mesh
 
-| ID | Failure Mode | Effect | S | O | D | RPN | Mitigation |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| F1 | Malformed or missing input schema | Runtime exception or invalid result | 6 | 3 | 2 | 36 | Validate types and required fields at entry boundary |
-| F2 | Optional native core unavailable | Acceleration path skipped | 3 | 4 | 1 | 12 | Automatic fallback to exact-parity pure Python |
-| F3 | Oversized payload on CLI/MCP stdio | High memory usage or slow processing | 6 | 2 | 2 | 24 | Enforce bounded payload/line framing |
-| F4 | Empty or boundary input set | Division by zero or empty index error | 5 | 3 | 2 | 30 | Explicit empty-input guards with safe default reports |
-| F5 | Misinterpreted deterministic heuristic | Over-reliance outside tool scope | 4 | 3 | 2 | 24 | Document explicit non-goals in `README.md` |
-| F6 | Downstream parser mismatch | Automation pipeline breaks | 5 | 2 | 2 | 20 | Stable JSON schema keys and unit-tested contracts |
+## 8. Operational Constraints
 
-## Deployment & Operational Model
+- Pure offline analytical engine: does **not** inject live Kubernetes faults (use `kintsugi-chaos` for controlled fault injection).
+- Does **not** ingest live OTLP telemetry or act as an inline proxy (use `otel-breaker` for runtime circuit-breaking).
+- Dual-licensed: Apache-2.0 (`LICENSE`, `NOTICE`) + Commercial (`LICENSE-COMMERCIAL.md`).
 
-- **Local Development**: `pip install -e . --no-build-isolation --no-deps`
-- **CI / Headless Automation**: Invoke CLI with JSON arguments and check exit code.
-- **Agent / MCP Integration**: Configure stdio server command (`percolate-sre-mcp` where provided) in MCP client config.
-- **Observability**: Deterministic structured JSON output enables diffing and regression tracking in CI.
+## 9. Verification Summary
 
-## Verification Checklist
-
-- Run `pytest -q` to verify core invariants and edge cases.
-- Run `examples/quickstart.py` (when present) to validate end-to-end API ergonomics.
-- Run `docs/spec.md` cross-checks (when present) for full domain specification alignment.
-- Verify no credentials, absolute local paths, or private data are embedded in outputs.
-
-## References
-
-- Repository README: `README.md`
-- Competitive Analysis: `docs/COMPETITIVE_RESEARCH.md`
-- Domain Specification: `docs/spec.md` (where present)
-
-## Preserved Prior Notes
-
-# percolate-sre — Architecture
-
-## Overview
-
-Distributed outages fail in nonlinear phase transitions: one overloaded dependency triggers retry storms, alert floods, and cascading collapse before static thresholds fire. `percolate-sre` predicts cascade thresholds, isolates Patient Zero, suppresses log chatter, and computes equilibrium load-shedding quotas in zero-dependency Python and Pure Safe Rust.
-
-`percolate-sre` is structured as a deterministic, local-first package exposing a clean Python API, command-line interface, and optional stdio JSON-RPC 2.0 MCP server. All core transformations operate on explicit JSON/typed inputs without hidden network calls or implicit background daemons.
-
-## High-Level Pipeline
-
-```text
-+-------------------+     +---------------------+     +----------------------+
-| CLI / MCP / API   | --> | Input Validation &  | --> | Core Deterministic   |
-| (JSON / typed)    |     | Normalization Layer |     | Engine / Algorithms  |
-+-------------------+     +---------------------+     +----------------------+
-                                                                 |
-                                                                 v
-+-------------------+     +---------------------+     +----------------------+
-| Verified Receipt  | <-- | Structured Output   | <-- | Parity / Fallback    |
-| & Exit Status     |     | (JSON / Markdown)   |     | (Rust or Pure Py)    |
-+-------------------+     +---------------------+     +----------------------+
-```
-
-## Module Layout
-
-| Layer | Responsibility | Key Invariant |
-| :--- | :--- | :--- |
-| Input / Models | Parse and validate caller payloads | Reject malformed schemas before execution |
-| Core Engine | Deterministic scoring, analysis, or transformation | Same input always yields identical output |
-| Parity / Native | Optional accelerated backend with pure-Python fallback | Identical semantics with or without native build |
-| CLI Adapter | Human- and script-friendly subcommands | Stable exit codes and machine-readable JSON |
-| MCP Server | Stdio JSON-RPC 2.0 tool exposure | Bounded line framing; no stdout log pollution |
-| Tests & Examples | Unit/contract tests and runnable quickstart | Verified locally via `pytest -q` |
-
-## Safety & Determinism Invariants
-
-1. **No Hidden Side Effects**: Read/analysis commands do not mutate user files outside explicit output paths.
-2. **Bounded Resource Use**: Input sizes and stdio framing are validated before expensive processing.
-3. **Graceful Fallback**: Optional native extensions degrade cleanly to exact-parity pure Python.
-4. **Reproducible Outputs**: Outputs avoid volatile timestamps or random seeds unless explicitly requested.
-5. **Clear Scope Boundaries**: Non-goals and operational limits are documented under `When NOT to Use`.
-
-## AIAG-VDA FMEA (Failure Mode and Effects Analysis)
-
-| ID | Failure Mode | Effect | S | O | D | RPN | Mitigation |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| F1 | Malformed or missing input schema | Runtime exception or invalid result | 6 | 3 | 2 | 36 | Validate types and required fields at entry boundary |
-| F2 | Optional native core unavailable | Acceleration path skipped | 3 | 4 | 1 | 12 | Automatic fallback to exact-parity pure Python |
-| F3 | Oversized payload on CLI/MCP stdio | High memory usage or slow processing | 6 | 2 | 2 | 24 | Enforce bounded payload/line framing |
-| F4 | Empty or boundary input set | Division by zero or empty index error | 5 | 3 | 2 | 30 | Explicit empty-input guards with safe default reports |
-| F5 | Misinterpreted deterministic heuristic | Over-reliance outside tool scope | 4 | 3 | 2 | 24 | Document explicit non-goals in `README.md` |
-| F6 | Downstream parser mismatch | Automation pipeline breaks | 5 | 2 | 2 | 20 | Stable JSON schema keys and unit-tested contracts |
-
-## Deployment & Operational Model
-
-- **Local Development**: `pip install -e . --no-build-isolation --no-deps`
-- **CI / Headless Automation**: Invoke CLI with JSON arguments and check exit code.
-- **Agent / MCP Integration**: Configure stdio server command (`percolate-sre-mcp` where provided) in MCP client config.
-- **Observability**: Deterministic structured JSON output enables diffing and regression tracking in CI.
-
-## Verification Checklist
-
-- Run `pytest -q` to verify core invariants and edge cases.
-- Run `examples/quickstart.py` (when present) to validate end-to-end API ergonomics.
-- Run `docs/spec.md` cross-checks (when present) for full domain specification alignment.
-- Verify no credentials, absolute local paths, or private data are embedded in outputs.
-
-## References
-
-- Repository README: `README.md`
-- Competitive Analysis: `docs/COMPETITIVE_RESEARCH.md`
-- Domain Specification: `docs/spec.md` (where present)
-
-## Preserved Prior Notes
-
-# Architecture — `percolate-sre`
-
-`percolate-sre` predicts distributed cascade thresholds, isolates Patient Zero, suppresses alert chatter, and computes equilibrium load-shedding quotas in zero-dependency Python and Pure Safe Rust (`#![forbid(unsafe_code)]`).
-
-## Dual-Plane Pipeline
-
-```text
-Service Dependency DAG + Metric Slice
-  -> SplitMix64 Bond/Site Percolation (p_c, giant component, blast radius)
-  -> Reverse SIR Patient Zero + Occam Minimum Hitting Set
-  -> Weber-Fechner Alert Adaptation + Pulsar Derivative Detector
-  -> Le Chatelier Backpressure Load-Shedding + Leidenfrost Retry Cut
-```
-
-## AIAG-VDA FMEA Summary
-
-| Failure Mode | Effect | Severity | Mitigation |
-| :--- | :--- | :---: | :--- |
-| Cascade past critical `p_c` | Total outage | High | Monte-Carlo percolation threshold prediction |
-| Alert flood (50+ firing alerts) | Slow root-cause triage | High | Reverse SIR + Occam minimal fault set |
-| Retry storm thrashing | Latency collapse | High | Le Chatelier shedding + Leidenfrost cutoff |
+- Run `pytest -W error` and `mypy src/percolate_sre` to verify all four physics-inspired SRE modules.
+- Confirm SplitMix64 parity across Rust worker and pure-Python fallback.
+- Use `percolate-sre --help` to inspect all CLI subcommands and JSON flags.
+- All physics-inspired SRE modules run offline with zero external telemetry collectors.
+- Refer to `docs/USAGE_AND_EXAMPLES.md` for CLI and SDK recipes.

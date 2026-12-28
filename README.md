@@ -81,13 +81,14 @@ Available MCP tools (`MAX_MCP_CHARS = 8000`): `percolate_simulate`, `percolate_p
 
 ## Competitive Comparison Matrix
 
-| Capability | `percolate-sre` | Heavyweight SaaS / Platform | Ad-Hoc Scripts | Manual Process |
-| :--- | :--- | :--- | :--- | :--- |
-| Deterministic local execution | Yes | Cloud-dependent | Fragile | N/A |
-| Zero cloud lock-in | Yes | Vendor lock-in | Local only | N/A |
-| CLI & MCP stdio integration | Built-in | REST API / plugins | Custom wrapper | None |
-| Auditability & reproducibility | High (pure JSON I/O) | Opaque state | Variable | Low |
-| Setup overhead | Minimal (`pip install -e .`) | High | Medium | None |
+| Capability | `percolate-sre` | `Sloth` | `Pyrra` | `OpenSLO` | `Chaos Mesh` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Bond/site percolation (`p_c`) | Yes (SplitMix64 + Rust) | No | No | No | No |
+| Patient-Zero & Occam fault rank | Yes (`diagnosis.py`) | No | No | No | No |
+| Weber-Fechner + Pulsar adaptation | Yes (`adapter.py`) | Burn-rate rules | Burn-rate UI | Spec schema | No |
+| Le Chatelier load-shedding quotas | Yes (`equilibrium.py`) | No | No | No | No |
+| CLI & MCP stdio (`MAX_MCP_CHARS=8000`) | Built-in (6 tools) | CLI / K8s op | K8s op + UI | Spec CLI | K8s operator |
+| Runtime dependencies | `0` (stdlib) | Go / Prom | Go / Prom | Go / YAML | K8s cluster |
 
 ## When NOT to Use
 
