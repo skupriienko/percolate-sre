@@ -6,6 +6,10 @@ See [spec.md](spec.md) (and [docs/spec.md](docs/spec.md)) for the formal contrac
 
 ---
 
+## The Problem
+
+Distributed cascade failure modes addressed by `percolate-sre` are summarized below.
+
 ## User & Customer Pain Points Solved
 
 | Pain Point | How `percolate-sre` Solves It |
@@ -27,7 +31,13 @@ cargo build --release --manifest-path rust/Cargo.toml
 
 ---
 
+## Quickstart
+
+Run `percolate-sre` via the CLI, Python SDK, or MCP server below.
+
 ## Quickstart: CLI, Python SDK, and MCP
+
+Choose your preferred integration surface below.
 
 ### CLI
 
@@ -68,6 +78,16 @@ plan = compute_load_shedding(1600.0, 1000.0, 90.0, baseline_latency_ms=20.0)
 Available MCP tools (`MAX_MCP_CHARS = 8000`): `percolate_simulate`, `percolate_patient_zero`, `percolate_occam_solve`, `percolate_adapt_alerts`, `percolate_shed_load`, and `percolate_report`.
 
 ---
+
+## Competitive Comparison Matrix
+
+| Capability | `percolate-sre` | Heavyweight SaaS / Platform | Ad-Hoc Scripts | Manual Process |
+| :--- | :--- | :--- | :--- | :--- |
+| Deterministic local execution | Yes | Cloud-dependent | Fragile | N/A |
+| Zero cloud lock-in | Yes | Vendor lock-in | Local only | N/A |
+| CLI & MCP stdio integration | Built-in | REST API / plugins | Custom wrapper | None |
+| Auditability & reproducibility | High (pure JSON I/O) | Opaque state | Variable | Low |
+| Setup overhead | Minimal (`pip install -e .`) | High | Medium | None |
 
 ## When NOT to Use
 
